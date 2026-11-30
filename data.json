@@ -1,0 +1,30 @@
+{
+  "sales": [],
+  "expenses": [],
+  "prices": {
+    "18LTS": {
+      "regular": 400,
+      "delivery": 800
+    },
+    "15LTS": {
+      "regular": 350,
+      "delivery": 600
+    },
+    "12LTS": {
+      "regular": 250,
+      "delivery": 500
+    },
+    "8LTS": {
+      "regular": 170,
+      "delivery": 200
+    },
+    "5LTS": {
+      "regular": 150,
+      "delivery": 200
+    },
+    "bottle18": 9,
+    "bottle12": 7,
+    "maintenance": 200,
+    "lid": 50
+  }
+}

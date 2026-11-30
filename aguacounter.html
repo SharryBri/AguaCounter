@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <!-- Metadatos y recursos necesarios para idioma, diseño adaptable y estilos. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123c8c">
+  <title>Agua KT | Control de ventas</title>
+  <link rel="stylesheet" href="aguacounter.css">
+</head>
+<body>
+  <!-- Contenedor principal de toda la aplicación. -->
+  <main class="shell">
+    <!-- Encabezado principal y acceso rápido al resumen de ingresos del día. -->
+    <header class="hero" id="hero">
+      <div class="brand">
+        <!-- Marca visual; el SVG puede reemplazarse por una imagen del logotipo. -->
+        <div class="brand-mark" aria-hidden="true">
+          <!-- Inserta aquí el logo de Agua KT: reemplaza este SVG por <img src="ruta-del-logo.svg" alt="Logo de Agua KT">. -->
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 3C13.1 8.1 7 14.5 7 20a9 9 0 0 0 18 0c0-5.5-6.1-11.9-9-17Z" fill="white"/><path d="M11 20a5 5 0 0 0 5 5" stroke="#07875D" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+          <!-- Nombre y descripción de presentación del negocio. -->
+          <p class="eyebrow">Agua purificada</p>
+          <h1>Agua KT</h1>
+          <p class="hero-copy">Cada día, agua de calidad para tu hogar.</p>
+        </div>
+      </div>
+      <!-- Acceso directo a la sección de compras del día. -->
+      <button class="button" id="heroIncomeButton" type="button">Ingresos del día</button>
+    </header>
+
+    <!-- Barra de acciones para consultar el día, respaldar datos y registrar compras. -->
+    <section class="topbar" aria-label="Acciones del día">
+      <div>
+        <h2>Panel de ventas</h2>
+        <div class="today" id="todayLabel"></div>
+      </div>
+      <div class="topbar-actions">
+        <!-- Acciones globales de respaldo, configuración y creación de compras. -->
+        <button class="button button-secondary" id="exportDataButton" type="button">Exportar JSON</button>
+        <button class="button button-secondary" id="importDataButton" type="button">Importar JSON</button>
+        <input class="sr-only" id="importDataFile" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+        <button class="button button-secondary" id="openSettingsButton" type="button">⚙ Configuración</button>
+        <button class="button button-primary" id="newSaleButton" type="button">＋ Registrar compra</button>
+      </div>
+    </section>
+
+    <!-- Resumen diario: ventas, cantidad de compras, botellones y agua restante. -->
+    <section class="cards" aria-label="Resumen diario">
+      <!-- Tarjetas actualizadas por JavaScript con los valores del día seleccionado. -->
+      <article class="stat"><span class="stat-label">Ingresos del día</span><strong class="stat-value" id="dailyTotal">0 Bs</strong></article>
+      <article class="stat"><span class="stat-label">Compras registradas</span><strong class="stat-value" id="dailyCount">0</strong></article>
+      <article class="stat"><span class="stat-label">Botellones vendidos</span><strong class="stat-value" id="dailyBottles">0</strong></article>
+      <article class="stat">
+        <span class="stat-label">Agua disponible</span>
+        <strong class="stat-value" id="waterAvailable">8.000 L</strong>
+        <!-- Barra accesible cuyo progreso representa los litros restantes. -->
+        <div class="water-level" id="waterLevelBar" role="progressbar" aria-label="Nivel de agua disponible en los tanques" aria-valuemin="0" aria-valuemax="8000" aria-valuenow="8000" aria-valuetext="8.000 L">
+          <span class="water-level-fill" id="waterLevelFill" aria-hidden="true"></span>
+        </div>
+      </article>
+    </section>
+
+    <div class="layout">
+      <!-- Listado del registro de compras correspondiente a la fecha seleccionada. -->
+      <section class="panel" id="dailyPanel">
+        <div class="panel-heading">
+          <div><h2>Registro de compras</h2><p class="panel-subtitle">Consulta cualquier fecha y edita o elimina registros.</p></div>
+          <!-- Selector visible de fecha; el control nativo queda oculto para conservar el formato dd/mm/aaaa. -->
+          <div class="field" style="margin-top:0; min-width:175px">
+            <label for="salesDateDisplay">Ver compras de</label>
+            <div class="date-control">
+              <input class="date-display" type="text" id="salesDateDisplay" data-date-display-for="salesDate" inputmode="numeric" placeholder="dd/mm/aaaa" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" required>
+              <button class="calendar-button" type="button" data-open-date="salesDate" aria-label="Abrir calendario de compras">▦</button>
+              <input class="native-date-picker" id="salesDate" type="date" aria-label="Calendario de compras" aria-hidden="true" tabindex="-1">
+            </div>
+          </div>
+        </div>
+        <div class="record-list" id="salesList"></div>
+      </section>
+
+      <div>
+        <!-- Formulario y listado de gastos de la semana o del día seleccionado. -->
+        <section class="panel">
+          <div class="panel-heading">
+            <div><h2>Gastos semanales</h2><p class="panel-subtitle">Agrega cada gasto a la semana correspondiente.</p></div>
+          </div>
+          <!-- Datos básicos del gasto: monto y descripción. -->
+          <form id="expenseForm" class="expense-form">
+            <div class="field"><label for="expenseAmount">Monto</label><input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="0,00" required></div>
+            <div class="field"><label for="expenseNote">¿En qué se gastó?</label><input id="expenseNote" maxlength="100" placeholder="Descripción" required></div>
+            <button class="button button-secondary" type="submit">Agregar</button>
+          </form>
+          <!-- Moneda y fecha asociadas al gasto registrado. -->
+          <div class="field">
+            <label for="expenseCurrency">Moneda del gasto</label>
+            <select id="expenseCurrency"><option value="BS">Bolívares (Bs)</option><option value="USD">Dólares ($)</option></select>
+          </div>
+          <div class="field">
+            <label for="expenseDateDisplay">Fecha del gasto</label>
+            <div class="date-control">
+              <input class="date-display" type="text" id="expenseDateDisplay" data-date-display-for="expenseDate" inputmode="numeric" placeholder="dd/mm/aaaa" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" required>
+              <button class="calendar-button" type="button" data-open-date="expenseDate" aria-label="Abrir calendario de gastos">▦</button>
+              <input class="native-date-picker" id="expenseDate" type="date" aria-label="Calendario de gastos" aria-hidden="true" tabindex="-1" required>
+            </div>
+          </div>
+          <!-- JavaScript inserta aquí la lista filtrada de gastos. -->
+          <div class="expense-list" id="expenseList"></div>
+        </section>
+
+        <!-- Cálculo de cierres diarios o semanales con conversión de monedas. -->
+        <section class="panel" id="weeklyPanel">
+          <div class="panel-heading">
+            <div><h2 id="closeTitle">Cierre semanal</h2><p class="panel-subtitle" id="closeSubtitle">Ingresos de lunes a domingo menos gastos y pagos del equipo.</p></div>
+          </div>
+          <div class="close-tabs" role="group" aria-label="Tipo de cierre">
+            <!-- Cambia el período del cálculo entre diario y semanal. -->
+            <button class="button button-secondary close-tab" id="weeklyCloseButton" type="button" aria-pressed="true">Cierre semanal</button>
+            <button class="button button-secondary close-tab" id="dailyCloseButton" type="button" aria-pressed="false">Cierre diario</button>
+          </div>
+          <!-- Fecha usada como referencia para elegir el día o la semana del cierre. -->
+          <div class="field">
+            <label id="closeDateLabel" for="weekDateDisplay">Semana que se va a cerrar</label>
+            <div class="date-control">
+              <input class="date-display" type="text" id="weekDateDisplay" data-date-display-for="weekDate" inputmode="numeric" placeholder="dd/mm/aaaa" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" required>
+              <button class="calendar-button" type="button" data-open-date="weekDate" aria-label="Abrir calendario del cierre">▦</button>
+              <input class="native-date-picker" id="weekDate" type="date" aria-label="Calendario del cierre" aria-hidden="true" tabindex="-1">
+            </div>
+          </div>
+          <!-- Tasa necesaria para convertir dólares y pagos del equipo a bolívares. -->
+          <div class="field"><label for="exchangeRate">Tasa de cambio (Bs por 1 USD)</label><input id="exchangeRate" type="number" min="0.0001" step="0.01" placeholder="Ingresa la tasa para calcular el cierre"></div>
+          <!-- Pagos fijos que solo se incluyen en el cierre semanal. -->
+          <div class="employees" id="employeeCosts" aria-label="Pagos semanales fijos">
+            <div class="employee-row"><span>Empleado 1</span><strong>$50</strong></div>
+            <div class="employee-row"><span>Empleado 2</span><strong>$50</strong></div>
+            <div class="employee-row"><span>Empleado 3</span><strong>$50</strong></div>
+            <div class="employee-row"><span>Empleado 4</span><strong>$45</strong></div>
+          </div>
+          <!-- Resultado calculado del cierre, actualizado al cambiar cualquier dato. -->
+          <div class="summary" id="closureSummary" aria-live="polite"></div>
+          <p class="hint" id="closureHint">Los gastos en dólares y los cuatro pagos del equipo se convierten a Bs usando la tasa indicada.</p>
+        </section>
+      </div>
+    </div>
+
+    <!-- Compras pendientes por cobrar; permite marcarlas como pagadas o editarlas. -->
+    <section class="panel" style="margin-top:16px" aria-labelledby="debtsTitle">
+      <div class="panel-heading">
+        <div><h2 id="debtsTitle">Deudas</h2><p class="panel-subtitle" id="debtSummary">Compras marcadas como por pagar.</p></div>
+      </div>
+      <div class="record-list" id="debtList"></div>
+    </section>
+  </main>
+
+  <!-- Ventana modal para crear o editar una compra y calcular su total. -->
+  <div class="modal-backdrop" id="saleModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form class="modal" id="saleForm">
+      <div class="modal-header">
+        <div><h2 id="modalTitle">Registrar compra</h2><p class="panel-subtitle">Ingresa los productos y la forma de pago.</p></div>
+        <!-- Botón de cierre que no envía ni guarda el formulario. -->
+        <button class="close-modal" id="closeModal" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <!-- Datos generales de la venta y campos que cambian según la forma de pago. -->
+      <div class="modal-grid">
+        <div class="field">
+          <label for="paymentMethod">Forma de pago</label>
+          <select id="paymentMethod"><option value="cash">Efectivo</option><option value="mobile">Pago móvil</option><option value="debt">Por pagar</option></select>
+        </div>
+        <div class="field">
+          <label for="saleDateDisplay">Fecha de compra</label>
+          <div class="date-control">
+            <input class="date-display" type="text" id="saleDateDisplay" data-date-display-for="saleDate" inputmode="numeric" placeholder="dd/mm/aaaa" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" required>
+            <button class="calendar-button" type="button" data-open-date="saleDate" aria-label="Abrir calendario de compra">▦</button>
+            <input class="native-date-picker" id="saleDate" type="date" aria-label="Calendario de compra" aria-hidden="true" tabindex="-1" required>
+          </div>
+        </div>
+        <div class="field conditional visible" id="customerField">
+          <label for="customerName">Nombre del cliente</label>
+          <input id="customerName" maxlength="80" placeholder="Nombre y apellido">
+        </div>
+        <div class="field conditional" id="referenceField">
+          <label for="paymentReference">Referencia</label>
+          <input id="paymentReference" maxlength="80" placeholder="Número de referencia">
+        </div>
+        <div class="field conditional" id="mobileNameField">
+          <label for="mobileName">Nombre</label>
+          <input id="mobileName" maxlength="80" placeholder="Nombre del titular">
+        </div>
+      </div>
+      <!-- Cantidades de productos extras; JavaScript agrega las filas dinámicamente. -->
+      <p class="section-label">Productos</p>
+      <div class="products" id="products"></div>
+      <!-- Opciones finales de delivery y envío del formulario. -->
+      <label class="switch-row"><input type="checkbox" id="deliveryToggle"><span>¿Con delivery?</span></label>
+      <div class="order-total"><span>Total de la compra</span><strong id="orderTotal">0 Bs</strong></div>
+      <div class="modal-footer">
+        <button class="button button-quiet" id="cancelSale" type="button">Cancelar</button>
+        <button class="button button-primary" type="submit" id="saveSale">Guardar compra</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Ventana modal para cambiar los precios utilizados por nuevas compras. -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <form class="modal" id="settingsForm">
+      <div class="modal-header">
+        <div><h2 id="settingsTitle">Configuración de precios</h2><p class="panel-subtitle">Los cambios se aplican a las próximas compras; los registros anteriores conservan sus precios.</p></div>
+        <!-- Cierra el modal sin guardar cambios. -->
+        <button class="close-modal" id="closeSettings" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <!-- JavaScript genera aquí una entrada editable para cada precio configurable. -->
+      <div class="price-setting-list" id="priceSettings"></div>
+      <div class="modal-footer">
+        <button class="button button-quiet" id="cancelSettings" type="button">Cancelar</button>
+        <button class="button button-primary" type="submit">Guardar precios</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Mensaje temporal mostrado y ocultado por JavaScript. -->
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="aguacounter.js"></script>
+</body>
+</html>
